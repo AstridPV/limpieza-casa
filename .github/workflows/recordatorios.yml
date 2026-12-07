@@ -12,8 +12,8 @@ on:
       tipo:
         description: 'Recordatorio a enviar ahora (para probar)'
         type: choice
-        options: [basura, aspirar, sabado, domingo]
-        default: basura
+        options: [prueba, basura, aspirar, sabado, domingo]
+        default: prueba
 
 permissions:
   contents: read

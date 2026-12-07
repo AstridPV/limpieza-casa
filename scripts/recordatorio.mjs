@@ -46,7 +46,7 @@ const argFecha = args.find((a) => a.startsWith('--fecha='));
 let tipo = args.find((a) => !a.startsWith('--')) || 'auto';
 const automatico = tipo === 'auto';
 if (automatico) tipo = CRONES[process.env.CRON || ''];
-if (!['basura', 'aspirar', 'sabado', 'domingo'].includes(tipo || '')) {
+if (!['basura', 'aspirar', 'sabado', 'domingo', 'prueba'].includes(tipo || '')) {
   console.error(`Tipo de recordatorio desconocido (tipo="${tipo}", CRON="${process.env.CRON || ''}").`);
   process.exit(1);
 }
@@ -100,6 +100,18 @@ function mensaje() {
       `⏰ **Hoy es el último día** para hacer tu bloque de la Semana ${semana}:`,
       ...lineasBloques(),
       `Si ya lo hiciste, ¡gracias! ✅ Checklist: <${PAGINA}>`,
+    ].join('\n');
+  }
+  if (tipo === 'prueba') {
+    // Usa mencion() y no etiquetar(): las etiquetas se ven pero no notifican a nadie.
+    return [
+      '✅ **Prueba del bot de limpieza.** Los recordatorios ya están configurados (hora de Lima):',
+      '🗑️ Todos los días, 6:00 am: basura',
+      '🧹 Martes y jueves, 5:00 pm: aspirar sala y pasadizo',
+      '🧽 Sábado, 9:00 am: bloques del fin de semana',
+      '⏰ Domingo, 11:00 am: último día para el bloque',
+      `Etiquetas (esta prueba no notifica): ${R.PERSONAS.map(mencion).join(' · ')}`,
+      `Checklist: <${PAGINA}>`,
     ].join('\n');
   }
   return null;
