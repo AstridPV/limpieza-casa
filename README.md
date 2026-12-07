@@ -1,6 +1,6 @@
 # 🧹 Rotación de limpieza de la casa
 
-Página de un solo archivo (`index.html`) con la rotación de limpieza de Astrid, Jimmy y Sole.
+Página de un solo archivo (`index.html`) con la rotación de limpieza de Astrid, Jhimy y Sole.
 No necesita servidor ni instalar nada: se puede abrir directamente en el navegador.
 
 ## Publicarla gratis en GitHub Pages
