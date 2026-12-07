@@ -3,10 +3,16 @@ name: Recordatorios de Discord
 on:
   schedule:
     # Hora UTC. Lima es UTC-5 todo el año. Si cambias algo aquí, cambia también CRONES en scripts/recordatorio.mjs.
-    - cron: '0 11 * * *'    # 6:00 am Lima, todos los días: basura
-    - cron: '0 22 * * 2,4'  # 5:00 pm Lima, martes y jueves: aspirar
-    - cron: '0 14 * * 6'    # 9:00 am Lima, sábado: bloques del fin de semana
-    - cron: '0 16 * * 0'    # 11:00 am Lima, domingo: último día para el bloque
+    # GitHub suele retrasar las tareas programadas y a veces descarta las que caen en punto, por eso
+    # cada recordatorio corre unos minutos antes de la hora y tiene un respaldo 30 minutos después.
+    - cron: '52 10 * * *'    # ~6:00 am Lima, todos los días: basura
+    - cron: '22 11 * * *'    #   respaldo
+    - cron: '52 21 * * 2,4'  # ~5:00 pm Lima, martes y jueves: aspirar
+    - cron: '22 22 * * 2,4'  #   respaldo
+    - cron: '52 13 * * 6'    # ~9:00 am Lima, sábado: bloques del fin de semana
+    - cron: '22 14 * * 6'    #   respaldo
+    - cron: '52 15 * * 0'    # ~11:00 am Lima, domingo: último día para el bloque
+    - cron: '22 16 * * 0'    #   respaldo
   workflow_dispatch:
     inputs:
       tipo:
@@ -22,23 +28,58 @@ on:
 permissions:
   contents: read
 
+# Una ejecución a la vez: si el principal y el respaldo coinciden, el segundo espera y ve la marca.
+concurrency:
+  group: recordatorios
+  cancel-in-progress: false
+
 jobs:
   enviar:
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    env:
+      TIPO: ${{ inputs.tipo }}
+      CRON: ${{ github.event.schedule }}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
         with:
           node-version: 24
+
+      - name: Ver qué recordatorio toca
+        id: prep
+        run: |
+          echo "tipo=$(node scripts/recordatorio.mjs "${TIPO:-auto}" --resolver)" >> "$GITHUB_OUTPUT"
+          echo "hoy=$(TZ=America/Lima date +%F)" >> "$GITHUB_OUTPUT"
+
+      # Solo en las programadas: si ya hay marca de hoy para este recordatorio, no se envía otra vez.
+      - name: ¿Ya se envió hoy?
+        id: marca
+        if: github.event_name == 'schedule'
+        uses: actions/cache/restore@v4
+        with:
+          path: .enviado
+          key: enviado-${{ steps.prep.outputs.tipo }}-${{ steps.prep.outputs.hoy }}
+          lookup-only: true
+
       - name: Enviar recordatorio
+        if: steps.marca.outputs.cache-hit != 'true'
         run: node scripts/recordatorio.mjs "${TIPO:-auto}"
         env:
-          TIPO: ${{ inputs.tipo }}
           NOTIFICAR: ${{ inputs.notificar }}
-          CRON: ${{ github.event.schedule }}
           DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
           DISCORD_THREAD_ID: ${{ secrets.DISCORD_THREAD_ID }}
           DISCORD_ID_ASTRID: ${{ secrets.DISCORD_ID_ASTRID }}
           DISCORD_ID_JIMMY: ${{ secrets.DISCORD_ID_JIMMY }}
           DISCORD_ID_SOLE: ${{ secrets.DISCORD_ID_SOLE }}
+
+      - name: Dejar marca de enviado
+        if: github.event_name == 'schedule' && steps.marca.outputs.cache-hit != 'true'
+        run: mkdir -p .enviado && date -u > .enviado/marca
+
+      - name: Guardar marca
+        if: github.event_name == 'schedule' && steps.marca.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: .enviado
+          key: enviado-${{ steps.prep.outputs.tipo }}-${{ steps.prep.outputs.hoy }}

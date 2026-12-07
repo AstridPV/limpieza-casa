@@ -23,11 +23,18 @@ import vm from 'node:vm';
 const PAGINA = process.env.PAGINA_URL || 'https://astridpv.github.io/limpieza-casa/';
 
 // Debe coincidir con los cron de .github/workflows/recordatorios.yml (hora UTC; Lima = UTC-5).
+// Cada recordatorio tiene un cron principal (unos minutos antes de la hora, porque GitHub suele
+// retrasarse y a veces descarta los que caen en punto) y uno de respaldo 30 minutos después.
+// El workflow evita que el respaldo lo envíe de nuevo si el principal ya salió.
 const CRONES = {
-  '0 11 * * *': 'basura',    // 6:00 am Lima, todos los días
-  '0 22 * * 2,4': 'aspirar', // 5:00 pm Lima, martes y jueves
-  '0 14 * * 6': 'sabado',    // 9:00 am Lima, sábado
-  '0 16 * * 0': 'domingo',   // 11:00 am Lima, domingo
+  '52 10 * * *': 'basura',     // ~6:00 am Lima, todos los días
+  '22 11 * * *': 'basura',     //   respaldo
+  '52 21 * * 2,4': 'aspirar',  // ~5:00 pm Lima, martes y jueves
+  '22 22 * * 2,4': 'aspirar',  //   respaldo
+  '52 13 * * 6': 'sabado',     // ~9:00 am Lima, sábado
+  '22 14 * * 6': 'sabado',     //   respaldo
+  '52 15 * * 0': 'domingo',    // ~11:00 am Lima, domingo
+  '22 16 * * 0': 'domingo',    //   respaldo
 };
 
 /* ---------- Cargar las reglas desde index.html ---------- */
@@ -49,6 +56,11 @@ if (automatico) tipo = CRONES[process.env.CRON || ''];
 if (!['basura', 'aspirar', 'sabado', 'domingo', 'prueba'].includes(tipo || '')) {
   console.error(`Tipo de recordatorio desconocido (tipo="${tipo}", CRON="${process.env.CRON || ''}").`);
   process.exit(1);
+}
+// --resolver: solo imprime qué recordatorio corresponde (lo usa el workflow para no duplicar).
+if (args.includes('--resolver')) {
+  console.log(tipo);
+  process.exit(0);
 }
 
 const hoy = argFecha ? R.isoAMs(argFecha.slice(8)) : R.hoyMs(new Date());

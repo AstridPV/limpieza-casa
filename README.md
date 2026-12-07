@@ -50,7 +50,9 @@ publica en el canal de tareas del hogar, etiquetando a quien le toca (hora de Li
 | Domingo, 11:00 am | ⏰ Último día para el bloque |
 
 Las reglas se leen del bloque `<script id="rotacion">` de `index.html`, así que la página y los
-mensajes siempre coinciden. GitHub puede enviar los mensajes con 5–15 minutos de retraso.
+mensajes siempre coinciden. Cada recordatorio corre unos minutos antes de la hora (GitHub suele
+retrasarse y a veces descarta los que caen en punto) y tiene un respaldo 30 minutos después que no
+lo envía de nuevo si el primero ya salió.
 
 **Configuración** (Settings → Secrets and variables → Actions → *Secrets*):
 
