@@ -368,8 +368,11 @@
   </div>
 </nav>
 
-<script>
-(function () {
+<script id="rotacion">
+/* Configuración y reglas de la rotación.
+   El bot de Discord (scripts/recordatorio.mjs) también lee este bloque,
+   así que aquí no se usa document ni window. */
+(function (raiz) {
   'use strict';
 
   /* =========================================================
@@ -446,9 +449,6 @@
   const DIAS = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'];
   const DIAS_CORTOS = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
   const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
-  const STORAGE_PREFIX = 'rotacion-limpieza:v1:semana-';
-
-  const $ = (s) => document.querySelector(s);
   const persona = (id) => PERSONAS.find((p) => p.id === id);
 
   /* ---------- Fechas (todo en días "UTC" para evitar líos de horario) ---------- */
@@ -458,15 +458,15 @@
   }
   const INICIO_MS = isoAMs(FECHA_INICIO);
 
-  function hoyMs() {
+  function hoyMs(ahora = new Date()) {
     try {
       const partes = new Intl.DateTimeFormat('en-CA', {
         timeZone: ZONA_HORARIA, year: 'numeric', month: '2-digit', day: '2-digit',
-      }).formatToParts(new Date());
+      }).formatToParts(ahora);
       const v = (t) => Number(partes.find((p) => p.type === t).value);
       return Date.UTC(v('year'), v('month') - 1, v('day'));
     } catch (e) {
-      const n = new Date();
+      const n = ahora;
       return Date.UTC(n.getFullYear(), n.getMonth(), n.getDate());
     }
   }
@@ -514,6 +514,28 @@
       tareas: g.tareas.filter((t) => !t.soloPares || esPar(n)),
     }));
   }
+
+  raiz.Rotacion = {
+    FECHA_INICIO, ZONA_HORARIA, PERSONAS, BLOQUES, ASPIRADO,
+    DIA_MS, DIAS, DIAS_CORTOS, MESES, INICIO_MS,
+    persona, isoAMs, hoyMs, semanaDe, inicioSemana, diaIdx, esPar, fecha,
+    fmtRango, fmtFecha, bloqueDe, basuraDe, diasBasura, tocaAspirar, tareasVisibles,
+  };
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+
+<script>
+(function () {
+  'use strict';
+
+  const {
+    PERSONAS, BLOQUES, ASPIRADO, DIA_MS, DIAS, DIAS_CORTOS, INICIO_MS,
+    persona, hoyMs, semanaDe, inicioSemana, diaIdx, esPar, fecha,
+    fmtRango, fmtFecha, bloqueDe, basuraDe, diasBasura, tocaAspirar, tareasVisibles,
+  } = window.Rotacion;
+
+  const STORAGE_PREFIX = 'rotacion-limpieza:v1:semana-';
+  const $ = (s) => document.querySelector(s);
 
   /* ---------- Guardado local (con respaldo en memoria) ---------- */
   const almacen = (function () {

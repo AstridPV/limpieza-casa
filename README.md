@@ -36,3 +36,30 @@ Todo lo editable está al inicio del `<script>` en `index.html`:
 - La semana actual se calcula con la hora de Lima (America/Lima), de lunes a domingo.
 - Los checks se guardan **solo en el celular o navegador de cada persona** (no se comparten).
 - Se puede enlazar una semana concreta añadiendo `#semana-5` al final de la dirección.
+
+## Recordatorios en Discord
+
+Un workflow de GitHub Actions ([.github/workflows/recordatorios.yml](.github/workflows/recordatorios.yml))
+publica en el hilo de tareas del hogar, etiquetando a quien le toca (hora de Lima):
+
+| Cuándo | Recordatorio |
+|---|---|
+| Todos los días, 6:00 am | 🗑️ A quién le toca la basura |
+| Martes y jueves, 5:00 pm | 🧹 Aspirar sala y pasadizo |
+| Sábado, 9:00 am | 🧽 Bloques del fin de semana |
+| Domingo, 11:00 am | ⏰ Último día para el bloque |
+
+Las reglas se leen del bloque `<script id="rotacion">` de `index.html`, así que la página y los
+mensajes siempre coinciden. GitHub puede enviar los mensajes con 5–15 minutos de retraso.
+
+**Configuración** (Settings → Secrets and variables → Actions → *Secrets*):
+
+- `DISCORD_WEBHOOK`: URL del webhook del canal donde está el hilo.
+- `DISCORD_THREAD_ID`: ID del hilo.
+- `DISCORD_ID_ASTRID`, `DISCORD_ID_JIMMY`, `DISCORD_ID_SOLE`: IDs de usuario para etiquetar.
+
+**Probar:** pestaña *Actions* → *Recordatorios de Discord* → *Run workflow* y elegir el tipo.
+Localmente: `node scripts/recordatorio.mjs sabado --simular`.
+
+Si el repositorio pasa 60 días sin cambios, GitHub pausa los workflows programados y avisa por
+correo; se reactivan desde la pestaña *Actions*.

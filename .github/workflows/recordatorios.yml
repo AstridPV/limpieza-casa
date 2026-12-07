@@ -1,0 +1,39 @@
+name: Recordatorios de Discord
+
+on:
+  schedule:
+    # Hora UTC. Lima es UTC-5 todo el año. Si cambias algo aquí, cambia también CRONES en scripts/recordatorio.mjs.
+    - cron: '0 11 * * *'    # 6:00 am Lima, todos los días: basura
+    - cron: '0 22 * * 2,4'  # 5:00 pm Lima, martes y jueves: aspirar
+    - cron: '0 14 * * 6'    # 9:00 am Lima, sábado: bloques del fin de semana
+    - cron: '0 16 * * 0'    # 11:00 am Lima, domingo: último día para el bloque
+  workflow_dispatch:
+    inputs:
+      tipo:
+        description: 'Recordatorio a enviar ahora (para probar)'
+        type: choice
+        options: [basura, aspirar, sabado, domingo]
+        default: basura
+
+permissions:
+  contents: read
+
+jobs:
+  enviar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Enviar recordatorio
+        run: node scripts/recordatorio.mjs "${TIPO:-auto}"
+        env:
+          TIPO: ${{ inputs.tipo }}
+          CRON: ${{ github.event.schedule }}
+          DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
+          DISCORD_THREAD_ID: ${{ secrets.DISCORD_THREAD_ID }}
+          DISCORD_ID_ASTRID: ${{ secrets.DISCORD_ID_ASTRID }}
+          DISCORD_ID_JIMMY: ${{ secrets.DISCORD_ID_JIMMY }}
+          DISCORD_ID_SOLE: ${{ secrets.DISCORD_ID_SOLE }}
