@@ -40,7 +40,7 @@ Todo lo editable está al inicio del `<script>` en `index.html`:
 ## Recordatorios en Discord
 
 Un workflow de GitHub Actions ([.github/workflows/recordatorios.yml](.github/workflows/recordatorios.yml))
-publica en el hilo de tareas del hogar, etiquetando a quien le toca (hora de Lima):
+publica en el canal de tareas del hogar, etiquetando a quien le toca (hora de Lima):
 
 | Cuándo | Recordatorio |
 |---|---|
@@ -54,8 +54,8 @@ mensajes siempre coinciden. GitHub puede enviar los mensajes con 5–15 minutos 
 
 **Configuración** (Settings → Secrets and variables → Actions → *Secrets*):
 
-- `DISCORD_WEBHOOK`: URL del webhook del canal donde está el hilo.
-- `DISCORD_THREAD_ID`: ID del hilo.
+- `DISCORD_WEBHOOK`: URL del webhook del canal.
+- `DISCORD_THREAD_ID` (opcional): ID de un hilo; sin él se publica en el canal del webhook.
 - `DISCORD_ID_ASTRID`, `DISCORD_ID_JIMMY`, `DISCORD_ID_SOLE`: IDs de usuario para etiquetar.
 
 **Probar:** pestaña *Actions* → *Recordatorios de Discord* → *Run workflow* y elegir el tipo.
