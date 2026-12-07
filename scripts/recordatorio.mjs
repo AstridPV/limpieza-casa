@@ -67,6 +67,41 @@ const mencionados = new Set();
 const etiquetar = (p) => { if (idDiscord(p)) mencionados.add(idDiscord(p)); return mencion(p); };
 
 /* ---------- Mensajes ---------- */
+// Cada tipo tiene varias versiones; se elige una según la fecha (cambia cada día,
+// pero si el workflow se vuelve a correr el mismo día sale la misma).
+const elegir = (opciones) => opciones[Math.floor(hoy / R.DIA_MS) % opciones.length];
+const REACCIONES = '_Reacciona con 👀 si ya lo viste y con ✅ cuando esté hecho._';
+
+const BASURA = [
+  (p) => `🗑️ ¡Buenos días, ${p}! Hoy eres el héroe de los tachos 🦸`,
+  (p) => `☀️ Arriba, ${p}, que la basura no se saca sola (lo intentamos, no quiso).`,
+  (p) => `🐱 Comunicado oficial de los michis: ${p}, hoy te toca la basura.`,
+  (p) => `🚛 Misión del día para ${p}: sacar la basura antes de que pase el camión.`,
+  (p) => `🗑️ ${p}, los tachos te extrañan. Hoy te toca sacarlos a pasear.`,
+  (p) => `🌅 Nuevo día, nueva oportunidad de brillar, ${p}: ¡te toca la basura!`,
+];
+
+const ASPIRAR = [
+  (p) => `🧹 ${p}, hora de sacar a pasear la aspiradora por la sala y el pasadizo.`,
+  (p) => `🌪️ Alerta de pelusas en la sala y el pasadizo. ${p}, eres nuestra única esperanza.`,
+  (p) => `🐈 Los michis dejaron pelitos de regalo en la sala y el pasadizo. ${p}, toca aspirar.`,
+  (p) => `🎶 ${p}, pon tu playlist favorita y dale con la aspiradora: sala y pasadizo.`,
+];
+
+const SABADO = [
+  '🧽 **¡Llegó el finde de limpieza!**',
+  '🎉 **Sábado de bloques:** la casa cuenta con ustedes',
+  '🦸 **Los Vengadores de la limpieza se reúnen**',
+  '🫧 **Operación Casa Reluciente: ¡comienza!**',
+];
+
+const DOMINGO = [
+  '⏰ **Último día, gente.** Si tu bloque sigue pendiente, este es tu momento ✨',
+  '🏁 **Recta final del finde.** Quien ya terminó: ✅ y a descansar. Quien no: ¡tú puedes! 💪',
+  '🕚 **Domingo, 11 am:** hora perfecta para hacer tu bloque y tener la tarde libre 😎',
+  '🧘 **Domingo de paz… cuando el bloque esté hecho.** ¡Último día!',
+];
+
 function lineasBloques() {
   return R.PERSONAS.map((p, i) => {
     const b = R.bloqueDe(i, semana);
@@ -78,28 +113,35 @@ function mensaje() {
   // En modo automático no se envía nada si el día no corresponde (por ejemplo, si GitHub se retrasa mucho).
   if (tipo === 'basura') {
     const p = R.basuraDe(semana, dia);
-    return `🗑️ ¡Buenos días, ${etiquetar(p)}! Hoy te toca sacar la basura: los 3 tachos (cocina, arena de gatos y baño).`;
+    return [
+      elegir(BASURA)(etiquetar(p)),
+      'Los 3 tachos: cocina, arena de gatos y baño.',
+      REACCIONES,
+    ].join('\n');
   }
   if (tipo === 'aspirar') {
     if (automatico && !R.tocaAspirar(dia)) return null;
     const p = R.persona(R.ASPIRADO.personaId);
-    return `🧹 ${etiquetar(p)}, hoy toca aspirar la sala y el pasadizo.`;
+    return [elegir(ASPIRAR)(etiquetar(p)), REACCIONES].join('\n');
   }
   if (tipo === 'sabado') {
     if (automatico && dia !== 5) return null;
     return [
-      `🧽 **¡Fin de semana de bloques!** · Semana ${semana} (${R.fmtRango(semana, new Date(hoy).getUTCFullYear())})`,
+      `${elegir(SABADO)} · Semana ${semana} (${R.fmtRango(semana, new Date(hoy).getUTCFullYear())})`,
       ...lineasBloques(),
-      ...(R.esPar(semana) ? ['🧊 Esta semana toca limpiar la refri **por dentro**.'] : []),
-      `Hoy o mañana, tú eliges el día. Checklist: <${PAGINA}>`,
+      ...(R.esPar(semana) ? ['🧊 Bonus de esta semana: la refri **por dentro** (sí, hasta el táper olvidado del fondo 🥡).'] : []),
+      `Hoy o mañana, tú eliges. Checklist: <${PAGINA}>`,
+      '_Reacciona con 👀 si ya lo viste y con ✅ cuando termines tu bloque. ¡Aplausos garantizados! 👏_',
     ].join('\n');
   }
   if (tipo === 'domingo') {
     if (automatico && dia !== 6) return null;
     return [
-      `⏰ **Hoy es el último día** para hacer tu bloque de la Semana ${semana}:`,
+      elegir(DOMINGO),
+      `Bloques de la Semana ${semana}:`,
       ...lineasBloques(),
-      `Si ya lo hiciste, ¡gracias! ✅ Checklist: <${PAGINA}>`,
+      `Checklist: <${PAGINA}>`,
+      '_¿Ya terminaste? Reacciona con ✅. ¿Estás en eso? Reacciona con 🧽._',
     ].join('\n');
   }
   if (tipo === 'prueba') {
