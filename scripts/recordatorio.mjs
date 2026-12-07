@@ -160,7 +160,13 @@ function mensaje() {
 }
 
 /* ---------- Envío ---------- */
-const contenido = mensaje();
+// NOTIFICAR=false (ejecución manual de prueba): se ven las etiquetas pero no notifican a nadie.
+const notificar = (process.env.NOTIFICAR || '').trim() !== 'false';
+let contenido = mensaje();
+if (contenido && !notificar) {
+  mencionados.clear();
+  contenido = `🧪 _Vista previa (no notifica a nadie)_\n${contenido}`;
+}
 if (!contenido) {
   console.log(`Hoy no corresponde el recordatorio "${tipo}"; no se envía nada.`);
   process.exit(0);
