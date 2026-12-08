@@ -15,7 +15,7 @@
 // Las reglas (personas, bloques, días) se leen del bloque <script id="rotacion"> de index.html,
 // así la página y los recordatorios nunca se contradicen.
 
-import { readFileSync } from 'node:fs';
+import { appendFileSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
@@ -70,6 +70,27 @@ const dia = R.diaIdx(hoy);
 if (semana < 1) {
   console.log('La rotación todavía no empieza; no se envía nada.');
   process.exit(0);
+}
+
+/* ---------- Ventana de horario (solo en las programadas) ---------- */
+// GitHub a veces lanza las tareas programadas con horas de retraso (el 8 dic, la basura de las 6 am
+// corrió a las 5 pm). Si llega fuera de su ventana, no se envía. --hora=HH:MM sirve para probar.
+const VENTANAS = {
+  basura: ['05:30', '09:00'],
+  aspirar: ['16:30', '19:30'],
+  sabado: ['08:30', '12:00'],
+  domingo: ['10:30', '13:30'],
+};
+const argHora = args.find((a) => a.startsWith('--hora='));
+const horaLima = argHora ? argHora.slice(7) : new Intl.DateTimeFormat('en-GB', {
+  timeZone: R.ZONA_HORARIA, hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+}).format(new Date());
+if (automatico && VENTANAS[tipo]) {
+  const [desde, hasta] = VENTANAS[tipo];
+  if (horaLima < desde || horaLima > hasta) {
+    console.log(`::warning::GitHub lanzó "${tipo}" a las ${horaLima} (Lima), fuera de su horario (${desde}–${hasta}); no se envía.`);
+    process.exit(0);
+  }
 }
 
 /* ---------- Menciones ---------- */
@@ -214,3 +235,5 @@ if (!respuesta.ok) {
   process.exit(1);
 }
 console.log(`Recordatorio "${tipo}" enviado (Semana ${semana}).`);
+// Avisa al workflow que sí se envió, para que deje la marca del día y el respaldo no lo repita.
+if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, 'enviado=true\n');

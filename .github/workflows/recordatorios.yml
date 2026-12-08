@@ -53,6 +53,7 @@ jobs:
           echo "hoy=$(TZ=America/Lima date +%F)" >> "$GITHUB_OUTPUT"
 
       # Solo en las programadas: si ya hay marca de hoy para este recordatorio, no se envía otra vez.
+      # La marca la deja cualquier envío real (programado o manual con notificación).
       - name: ¿Ya se envió hoy?
         id: marca
         if: github.event_name == 'schedule'
@@ -63,6 +64,7 @@ jobs:
           lookup-only: true
 
       - name: Enviar recordatorio
+        id: enviar
         if: steps.marca.outputs.cache-hit != 'true'
         run: node scripts/recordatorio.mjs "${TIPO:-auto}"
         env:
@@ -74,11 +76,11 @@ jobs:
           DISCORD_ID_SOLE: ${{ secrets.DISCORD_ID_SOLE }}
 
       - name: Dejar marca de enviado
-        if: github.event_name == 'schedule' && steps.marca.outputs.cache-hit != 'true'
+        if: steps.enviar.outputs.enviado == 'true' && (github.event_name == 'schedule' || inputs.notificar)
         run: mkdir -p .enviado && date -u > .enviado/marca
 
       - name: Guardar marca
-        if: github.event_name == 'schedule' && steps.marca.outputs.cache-hit != 'true'
+        if: steps.enviar.outputs.enviado == 'true' && (github.event_name == 'schedule' || inputs.notificar)
         uses: actions/cache/save@v4
         with:
           path: .enviado
